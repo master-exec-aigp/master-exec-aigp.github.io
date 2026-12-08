@@ -222,7 +222,7 @@
     html += `<div class="card"><h2>À traiter</h2><ul style="margin:0;padding-left:18px">` +
       (retards.length ? `<li><strong>${retards.length} recette(s) en retard</strong> d'encaissement, ${mad(sum(retards, (r) => r.montant_facture - r.montant_encaisse))} à relancer. <a href="#" data-act="go" data-view="recettes">Voir</a></li>` : "") +
       (sousSeuil.length ? `<li><strong>${sousSeuil.length} participant(s) sous le seuil de présence</strong> : ${sousSeuil.slice(0, 5).map(pName).map(esc).join(", ")}${sousSeuil.length > 5 ? "…" : ""}. <a href="#" data-act="go" data-view="taux">Voir</a></li>` : "") +
-      (sansInterv.length ? `<li><strong>${sansInterv.length} demi-journée(s) dans les 14 jours sans intervenant</strong> : ${sansInterv.map((e) => e.id).join(", ")}. <a href="#" data-act="go" data-view="seances">Voir</a></li>` : "") +
+      (sansInterv.length ? `<li><strong>${sansInterv.length} demi-journée(s) dans les 14 jours sans professeur</strong> : ${sansInterv.map((e) => e.id).join(", ")}. <a href="#" data-act="go" data-view="seances">Voir</a></li>` : "") +
       (prochains.length ? `<li>${prochains.length} demi-journée(s) à venir dans les 14 jours. <a href="#" data-act="go" data-view="kit">Préparer le kit QR</a></li>` : "") +
       (!retards.length && !sousSeuil.length && !sansInterv.length && !prochains.length ? `<li class="muted">Rien à signaler.</li>` : "") + `</ul></div>`;
     return html;
@@ -325,8 +325,8 @@
         });
         if (em) {
           const n = D.presences.filter((p) => p.emargement === em.id && p.statut === "Présent").length;
-          html += `<div class="demi"><span class="mono">${esc(em.id)}</span><span>${demi === "AM" ? "Matin" : "Après-midi"} · code <span class="code">${esc(em.code)}</span></span><span>${esc(em.intervenant || '<span class="muted">intervenant à préciser</span>')}</span><span class="pill ${n ? "ok" : ""}">${n} présent(s)</span>
-            ${em.ouvert ? '<span class="pill ok">émargement ouvert</span>' : ""}<span style="flex:1"></span><button class="btn sm" data-act="go" data-view="pointage" data-em="${esc(em.id)}">Pointer</button><button class="btn sm" data-act="editEm" data-id="${esc(em.id)}">Code / intervenant</button></div>`;
+          html += `<div class="demi"><span class="mono">${esc(em.id)}</span><span>${demi === "AM" ? "Matin" : "Après-midi"} · code <span class="code">${esc(em.code)}</span></span><span>${esc(em.intervenant || '<span class="muted">professeur à préciser</span>')}</span><span class="pill ${n ? "ok" : ""}">${n} présent(s)</span>
+            ${em.ouvert ? '<span class="pill ok">émargement ouvert</span>' : ""}<span style="flex:1"></span><button class="btn sm" data-act="go" data-view="pointage" data-em="${esc(em.id)}">Pointer</button><button class="btn sm" data-act="editEm" data-id="${esc(em.id)}">Code / professeur</button></div>`;
         }
       });
       html += `</div>`;
@@ -386,12 +386,12 @@
     const intervs = uniq(ems.map((e) => e.intervenant).filter(Boolean)).sort();
     const sel = S.ui.interv || "";
     const list = ems.filter((e) => (!sel || e.intervenant === sel) && (!S.ui.kitDay || `${e.cohorte}|${e.jour}` === S.ui.kitDay) && (S.ui.kitAll || S.ui.kitDay || !e.date || e.date >= today()));
-    const html = `<h1>Kit QR intervenants <span class="muted" style="font-weight:400;font-size:1rem">· ${esc(scopeLbl())}</span></h1>
-      <div class="toolbar no-print"><select data-ui="interv"><option value="">Tous les intervenants</option>${intervs.map((i) => `<option ${i === sel ? "selected" : ""}>${esc(i)}</option>`).join("")}</select>
+    const html = `<h1>Kit QR professeurs <span class="muted" style="font-weight:400;font-size:1rem">· ${esc(scopeLbl())}</span></h1>
+      <div class="toolbar no-print"><select data-ui="interv"><option value="">Tous les professeurs</option>${intervs.map((i) => `<option ${i === sel ? "selected" : ""}>${esc(i)}</option>`).join("")}</select>
       <label class="small"><input type="checkbox" data-ui="kitAll" ${S.ui.kitAll ? "checked" : ""}> inclure les séances passées</label>${S.ui.kitDay ? `<span class="pill info">journée ${esc(S.ui.kitDay.replace("|", " · J"))} <a href="#" data-act="kitClear" style="margin-left:6px">×</a></span>` : ""}<span class="grow"></span>
       ${isAdmin() ? `<button class="btn" data-act="mailText" ${sel ? "" : "disabled"}>Copier le texte du mail</button>` : ""}<button class="btn" data-act="dlAll" ${list.length ? "" : "disabled"}>Télécharger les PNG</button><button class="btn primary" data-act="print" ${list.length ? "" : "disabled"}>Imprimer / PDF</button></div>
-      <p class="small muted no-print">Chaque slide (16:9) contient le QR code de la demi-journée et son code à 4 chiffres. L'intervenant l'affiche en début de séance ; le participant scanne, saisit le code et choisit son nom. Lien de pointage : <span class="mono">${esc(D.cfg.checkin_url)}?e=…</span></p>
-      <div class="slides">${list.map((e) => `<div class="slide-card card"><canvas data-slide="${esc(e.id)}" width="1600" height="900"></canvas><div class="meta"><span><strong>${esc(e.id)}</strong> · ${esc(fmtDate(e.date))} · ${e.demi === "AM" ? "matin" : "après-midi"}<br><span class="small muted">${esc(e.intervenant || "intervenant à préciser")}</span></span><span><button class="btn sm" data-act="copyLink" data-em="${esc(e.id)}">Lien</button><button class="btn sm" data-act="dlOne" data-em="${esc(e.id)}">PNG</button></span></div></div>`).join("")}</div>
+      <p class="small muted no-print">Chaque slide (16:9) contient le QR code de la demi-journée et son code à 4 chiffres. Le professeur l'affiche en début de séance ; le participant scanne, saisit le code et choisit son nom. Lien de pointage : <span class="mono">${esc(D.cfg.checkin_url)}?e=…</span></p>
+      <div class="slides">${list.map((e) => `<div class="slide-card card"><canvas data-slide="${esc(e.id)}" width="1600" height="900"></canvas><div class="meta"><span><strong>${esc(e.id)}</strong> · ${esc(fmtDate(e.date))} · ${e.demi === "AM" ? "matin" : "après-midi"}<br><span class="small muted">${esc(e.intervenant || "professeur à préciser")}</span></span><span><button class="btn sm" data-act="copyLink" data-em="${esc(e.id)}">Lien</button><button class="btn sm" data-act="dlOne" data-em="${esc(e.id)}">PNG</button></span></div></div>`).join("")}</div>
       ${!list.length ? '<div class="empty">Aucune demi-journée à venir pour cette sélection.</div>' : ""}`;
     setTimeout(() => $$("canvas[data-slide]").forEach((c) => drawSlide(c, D.emargements.find((e) => e.id === c.dataset.slide))), 0);
     return html;
@@ -412,7 +412,7 @@
       ctx.fillText(`${fmtDate(em.date, true)} · ${em.demi === "AM" ? "Matin" : "Après-midi"}`, 70, 385);
       ctx.fillStyle = "#1E2A38"; ctx.font = "400 30px 'Source Sans 3', Arial";
       let y = 450; uniq(cours).slice(0, 4).forEach((c) => { ctx.fillText("• " + (c.length > 55 ? c.slice(0, 54) + "…" : c), 70, y); y += 42; });
-      if (em.intervenant) { ctx.fillStyle = "#5B6B7E"; ctx.fillText("Intervenant : " + em.intervenant, 70, y + 10); }
+      if (em.intervenant) { ctx.fillStyle = "#5B6B7E"; ctx.fillText("Professeur : " + em.intervenant, 70, y + 10); }
       ctx.fillStyle = "#1E2A38"; ctx.font = "600 34px 'Source Sans 3', Arial"; ctx.fillText("1. Scannez le QR code", 70, 700);
       ctx.fillText("2. Saisissez le code de séance", 70, 750); ctx.fillText("3. Sélectionnez votre nom", 70, 800);
       /* QR */
@@ -460,7 +460,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     const intervs = uniq(journees().flatMap((j) => j.intervenants)).sort();
     const bar = (j) => { const p = progress(j); return `<span class="pill ${p.done === p.total && p.total ? "ok" : p.done ? "warn" : ""}">${p.done}/${p.total}</span>`; };
     let html = `<h1>${isAdmin() ? "Journées de cours" : "Mes journées"} <span class="muted" style="font-weight:400;font-size:1rem">· ${esc(scopeLbl())}</span></h1>
-      <div class="toolbar">${isAdmin() ? `<select data-ui="profInterv"><option value="">Tous les intervenants</option>${intervs.map((i) => `<option ${i === S.ui.profInterv ? "selected" : ""}>${esc(i)}</option>`).join("")}</select>` : ""}
+      <div class="toolbar">${isAdmin() ? `<select data-ui="profInterv"><option value="">Tous les professeurs</option>${intervs.map((i) => `<option ${i === S.ui.profInterv ? "selected" : ""}>${esc(i)}</option>`).join("")}</select>` : ""}
       <label class="small"><input type="checkbox" data-ui="profAll" ${S.ui.profAll ? "checked" : ""}> inclure les journées passées</label><span class="grow"></span>
       ${!isAdmin() ? `<span class="small muted">Connecté comme ${esc(S.me.nom || S.me.email)} · filtre « ${esc(S.me.intervenant)} »</span>` : ""}</div>`;
     if (!js.length) return html + `<div class="empty">${isAdmin() ? "Aucune journée pour cette sélection." : "Aucune journée ne vous est attribuée. Si vous intervenez prochainement, demandez à l'équipe de vérifier votre nom dans le planning."}</div>`;
@@ -521,16 +521,16 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     const js = etuJours(); const aPointer = D.emargements.filter((e) => e.cohorte === p.cohorte && fenetre(e));
     const prochains = js.filter((j) => j.date && j.date >= today()).slice(0, 4);
     let html = `<h1>Bonjour ${esc(p.prenom)}</h1><p class="muted">${esc(coh ? coh.libelle : p.cohorte)} · Executive Master in AI Governance &amp; Practice</p>`;
-    html += `<div class="card" style="border-color:var(--bleu)"><h2>Pointer ma présence</h2>` + (aPointer.length ? `<p class="small muted">Saisissez le code à 4 chiffres affiché par l'intervenant.</p><div class="att-grid">` +
+    html += `<div class="card" style="border-color:var(--bleu)"><h2>Pointer ma présence</h2>` + (aPointer.length ? `<p class="small muted">Saisissez le code à 4 chiffres affiché par le professeur.</p><div class="att-grid">` +
       aPointer.map((e) => { const pr = presenceDe(e.id); return `<div class="att" style="flex-direction:column;align-items:stretch"><div><strong>${e.demi === "AM" ? "Matin" : "Après-midi"}</strong> · ${esc(fmtDate(e.date))}<br><span class="small muted">${esc(uniq(seancesOf(e.id).map((s) => s.cours).filter(Boolean)).join(" / ") || certLbl(e.certificat))}</span></div>` +
         (pr?.statut === "Présent" ? `<span class="pill ok" style="align-self:flex-start">✓ Présence enregistrée${pr.horodatage ? " à " + new Date(pr.horodatage).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }) : ""}</span>`
           : `<form data-etu-em="${esc(e.id)}" style="display:flex;gap:8px"><input class="mono" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Code" required style="width:110px;padding:8px;border:1px solid var(--bord);border-radius:6px;background:var(--surface);letter-spacing:.3em;text-align:center"><button class="btn primary" type="submit">Pointer</button></form>`) + `</div>`; }).join("") + `</div>`
-      : `<p class="muted">Aucun émargement ouvert pour le moment. Il s'ouvre quand l'intervenant affiche le QR code en séance ; actualisez alors cette page.</p><button class="btn sm" data-act="etuRefresh">↻ Actualiser</button>`) + `</div>`;
+      : `<p class="muted">Aucun émargement ouvert pour le moment. Il s'ouvre quand le professeur affiche le QR code en séance ; actualisez alors cette page.</p><button class="btn sm" data-act="etuRefresh">↻ Actualiser</button>`) + `</div>`;
     html += `<div class="tiles"><div class="tile"><div class="lbl">Présence globale</div><div class="val" style="color:${t.total.tenues && t.total.pres / t.total.tenues < seuil ? "var(--critique)" : "inherit"}">${pct(t.total.tenues ? t.total.pres / t.total.tenues : null)}</div><div class="sub">${t.total.pres} h sur ${t.total.tenues} h tenues · seuil ${D.cfg.seuil_presence} %</div></div>` +
       Object.entries(D.cfg.certificats).filter(([c]) => t.parCert[c]?.tenues).map(([c, l]) => { const x = t.parCert[c]; return `<div class="tile"><div class="lbl">${c} · ${esc(l)}</div><div class="val" style="font-size:1.2rem">${pct(x.pres / x.tenues)}</div><div class="sub">${x.pres} h / ${x.tenues} h</div></div>`; }).join("") + `</div>`;
     html += `<div class="card"><h2>Prochaines journées</h2>` + (prochains.length ? table([
       { h: "Date", f: (j) => fmtDate(j.date, true) }, { h: "Certificat", f: (j) => esc(certLbl(j.certificat)) },
-      { h: "Cours", f: (j) => esc(uniq(j.seances.map((s) => s.cours).filter(Boolean)).join(" / ") || "—") }, { h: "Intervenant", f: (j) => esc(j.intervenants.join(", ")) },
+      { h: "Cours", f: (j) => esc(uniq(j.seances.map((s) => s.cours).filter(Boolean)).join(" / ") || "—") }, { h: "Professeur", f: (j) => esc(j.intervenants.join(", ")) },
       { h: "Supports", f: (j) => { const u = j.seances.find((s) => s.supports)?.supports; return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">Ouvrir ↗</a>` : '<span class="muted">—</span>'; } },
     ], prochains) : '<p class="muted">Aucune journée datée à venir.</p>') + `</div>`;
     return html;
@@ -568,7 +568,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     e.preventDefault(); const btn = f.querySelector("button"); btn.disabled = true;
     const { data, error } = await sb.rpc("checkin_me", { p_emargement: f.dataset.etuEm, p_code: f.querySelector("input").value.trim() });
     btn.disabled = false;
-    if (error) return toast(/P0001|incorrect/i.test(error.code + error.message) ? "Code incorrect." : /P0002/.test(error.code + error.message) ? "L'émargement n'est pas ouvert : attendez que l'intervenant affiche le QR code." : error.message, true);
+    if (error) return toast(/P0001|incorrect/i.test(error.code + error.message) ? "Code incorrect." : /P0002/.test(error.code + error.message) ? "L'émargement n'est pas ouvert : attendez que le professeur affiche le QR code." : error.message, true);
     toast(`Présence enregistrée : ${data}`); D.presences = await fetchAll("presences"); render();
   });
 
@@ -586,7 +586,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
       if (j.certificat !== lastCert) { lastCert = j.certificat; html += `<h3 style="margin-top:14px">${esc(certLbl(j.certificat))}</h3>`; }
       const past = j.date && j.date < today();
       html += `<div class="jour" style="${past ? "opacity:.7" : ""}"><header><strong>Jour ${j.jour}</strong><span>${esc(fmtDate(j.date, true))}</span><span class="muted small">${esc(j.intervenants.join(", "))}</span><span style="flex:1"></span>` +
-        (mine(j) ? ["AM", "PM"].map((demi) => { const e = j.ems.find((x) => x.demi === demi); if (!e) return ""; const n = D.presences.filter((p) => p.emargement === e.id && p.statut === "Présent").length; return `<button class="btn sm ${past ? "" : "primary"}" data-act="projeter" data-id="${esc(e.id)}" data-key="${esc(j.key)}">▣ Émarger (${demi === "AM" ? "matin" : "après-midi"})${n ? ` · ${n}` : ""}</button>`; }).join("") : `<span class="pill">autre intervenant</span>`) + `</header>` +
+        (mine(j) ? ["AM", "PM"].map((demi) => { const e = j.ems.find((x) => x.demi === demi); if (!e) return ""; const n = D.presences.filter((p) => p.emargement === e.id && p.statut === "Présent").length; return `<button class="btn sm ${past ? "" : "primary"}" data-act="projeter" data-id="${esc(e.id)}" data-key="${esc(j.key)}">▣ Émarger (${demi === "AM" ? "matin" : "après-midi"})${n ? ` · ${n}` : ""}</button>`; }).join("") : `<span class="pill">autre professeur</span>`) + `</header>` +
         j.seances.map((s) => `<div class="creneau"><span class="mono muted">${esc(s.creneau)}</span><span>${esc(s.cours || "—")}<span class="small muted"> · ${esc(HORAIRES[s.creneau] || "")}${s.intervenant && j.intervenants.length > 1 ? " · " + esc(s.intervenant) : ""}</span></span><span></span><span></span></div>`).join("") + `</div>`;
     });
     return html;
@@ -598,11 +598,11 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     const soon = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
     const cell = (j, ph) => { const p = progress(j, ph); if (!p.total) return "—"; const late = p.done < p.total && j.date && ((ph === "avant" && j.date <= soon) || (ph !== "avant" && j.date < today())); return `<span class="pill ${p.done === p.total ? "ok" : late ? "bad" : p.done ? "warn" : ""}">${p.done}/${p.total}</span>`; };
     const prof = (i) => D.profils.find((p) => p.intervenant && norm(i).includes(norm(p.intervenant)));
-    return `<h1>Suivi des intervenants <span class="muted" style="font-weight:400;font-size:1rem">· ${esc(scopeLbl())}</span></h1>
+    return `<h1>Suivi des professeurs <span class="muted" style="font-weight:400;font-size:1rem">· ${esc(scopeLbl())}</span></h1>
       <div class="toolbar"><label class="small"><input type="checkbox" data-ui="suiviAll" ${S.ui.suiviAll ? "checked" : ""}> inclure les journées passées</label><span class="grow"></span><span class="small muted">Rouge : étape « avant » incomplète à moins de 7 jours, ou étape « pendant / après » incomplète pour une journée passée.</span></div>` +
       table([
         { h: "Journée", f: (j) => `<strong>${esc(j.cohorte)} · J${String(j.jour).padStart(2, "0")}</strong><br><span class="small muted">${esc(fmtDate(j.date))} · ${esc(j.certificat)}</span>` },
-        { h: "Intervenant(s)", f: (j) => j.intervenants.map((i) => { const p = prof(i); return `${esc(i)} ${p ? '<span class="pill info" title="compte intervenant lié">compte</span>' : '<span class="pill" title="aucun compte intervenant ne correspond">sans compte</span>'}`; }).join("<br>") || '<span class="muted">—</span>' },
+        { h: "Professeur(s)", f: (j) => j.intervenants.map((i) => { const p = prof(i); return `${esc(i)} ${p ? '<span class="pill info" title="compte professeur lié">compte</span>' : '<span class="pill" title="aucun compte professeur ne correspond">sans compte</span>'}`; }).join("<br>") || '<span class="muted">—</span>' },
         { h: "Avant", f: (j) => cell(j, "avant") }, { h: "Pendant", f: (j) => cell(j, "pendant") }, { h: "Après", f: (j) => cell(j, "apres") },
         { h: "Présences", num: true, f: (j) => j.ems.map((e) => D.presences.filter((p) => p.emargement === e.id && p.statut === "Présent").length).join(" / ") || "—" },
         { h: "", cls: "actions", f: (j) => `<button class="btn sm" data-act="openDay" data-key="${esc(j.key)}" data-view="prof">Détail</button>` },
@@ -616,7 +616,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     { k: "certificat", label: "Certificat", type: "select", options: [["", "—"], ...Object.entries(D.cfg.certificats).map(([k, v]) => [k, `${k} · ${v}`])], value: d.certificat || "" },
     { k: "categorie", label: "Catégorie", type: "select", options: D.cfg.categories_depenses, value: d.categorie || D.cfg.categories_depenses[0] },
     { k: "libelle", label: "Libellé", value: d.libelle, required: true, full: true },
-    { k: "fournisseur", label: "Fournisseur / intervenant", value: d.fournisseur },
+    { k: "fournisseur", label: "Fournisseur / professeur", value: d.fournisseur },
     { k: "montant", label: "Montant TTC (MAD)", type: "number", value: d.montant ?? "", step: "0.01", required: true },
     { k: "statut", label: "Statut", type: "select", options: ["À payer", "Payé"], value: d.statut || "À payer" },
     { k: "piece", label: "N° facture / pièce", value: d.piece },
@@ -728,12 +728,12 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
         <div class="field"><label for="cfg_url">URL de la page de pointage</label><input id="cfg_url" value="${esc(D.cfg.checkin_url)}"><span class="small muted">Encodée dans les QR codes. Changer cette URL invalide les slides déjà distribuées.</span></div>
         <div class="field"><label for="cfg_seuil">Seuil de présence (%)</label><input id="cfg_seuil" type="number" min="0" max="100" value="${esc(D.cfg.seuil_presence)}"></div>
         <div class="field full"><label for="cfg_cats">Catégories de dépenses (une par ligne)</label><textarea id="cfg_cats" style="min-height:120px">${esc(D.cfg.categories_depenses.join("\n"))}</textarea></div>
-        <div class="field full"><label for="cfg_check">Checklist intervenant (une ligne par élément : <span class="mono">avant | libellé</span>, <span class="mono">pendant | libellé</span> ou <span class="mono">apres | libellé</span>)</label><textarea id="cfg_check" style="min-height:190px">${esc(D.cfg.checklist.map((i) => `${i.phase} | ${i.libelle}`).join("\n"))}</textarea><span class="small muted">L'ordre dans chaque phase sert d'identifiant : insérer ou supprimer une ligne décale les coches déjà faites sur les lignes suivantes de cette phase. Reformuler une ligne les conserve.</span></div>
+        <div class="field full"><label for="cfg_check">Checklist professeur (une ligne par élément : <span class="mono">avant | libellé</span>, <span class="mono">pendant | libellé</span> ou <span class="mono">apres | libellé</span>)</label><textarea id="cfg_check" style="min-height:190px">${esc(D.cfg.checklist.map((i) => `${i.phase} | ${i.libelle}`).join("\n"))}</textarea><span class="small muted">L'ordre dans chaque phase sert d'identifiant : insérer ou supprimer une ligne décale les coches déjà faites sur les lignes suivantes de cette phase. Reformuler une ligne les conserve.</span></div>
       </div><div class="form-actions"><button class="btn primary" data-act="saveCfg">Enregistrer les paramètres</button></div></div>
-      <div class="card"><h2>Comptes &amp; rôles</h2><div class="toolbar" style="margin:0 0 8px"><span class="small muted">Trois accès : <b>participants</b> sans compte (planning public et pointage par QR + code), <b>intervenants</b> (leurs journées, checklist, pointage et slides QR sur <span class="mono">prof.html</span>), <b>équipe</b> (tout, sur <span class="mono">admin.html</span>). Les comptes sont créés dans Supabase → Authentication → Users, puis déclarés ici.</span><span class="grow"></span><button class="btn primary sm" data-act="addProfil">+ Compte</button></div>` +
+      <div class="card"><h2>Comptes &amp; rôles</h2><div class="toolbar" style="margin:0 0 8px"><span class="small muted">Trois accès : <b>participants</b> sans compte (planning public et pointage par QR + code), <b>professeurs</b> (leurs journées, checklist, pointage et slides QR sur <span class="mono">prof.html</span>), <b>équipe</b> (tout, sur <span class="mono">admin.html</span>). Les comptes sont créés dans Supabase → Authentication → Users, puis déclarés ici.</span><span class="grow"></span><button class="btn primary sm" data-act="addProfil">+ Compte</button></div>` +
       table([
         { h: "E-mail", f: (p) => `<strong>${esc(p.email)}</strong>${p.email === S.me.email ? ' <span class="pill info">vous</span>' : ""}` }, { h: "Nom", f: (p) => esc(p.nom) },
-        { h: "Rôle", f: (p) => `<span class="pill ${p.role === "admin" ? "ok" : "info"}">${p.role === "admin" ? "Équipe" : "Intervenant"}</span>` },
+        { h: "Rôle", f: (p) => `<span class="pill ${p.role === "admin" ? "ok" : "info"}">${p.role === "admin" ? "Équipe" : "Professeur"}</span>` },
         { h: "Planning", f: (p) => p.role === "admin" ? '<span class="muted">—</span>' : p.intervenant ? `« ${esc(p.intervenant)} » · ${D.seances.filter((s) => norm(s.intervenant).includes(norm(p.intervenant))).length} séance(s)` : '<span class="pill bad">fragment manquant</span>' },
         { h: "", cls: "actions", f: (p) => `<button class="btn sm" data-act="editProfil" data-id="${esc(p.email)}">Modifier</button>` },
       ], D.profils) + `</div>
@@ -792,8 +792,8 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   A.addProfil = async () => {
     const v = await openForm({ title: "Nouveau compte", intro: "Créez d'abord le compte (e-mail + mot de passe) dans Supabase → Authentication → Users, puis déclarez ici son rôle avec le même e-mail.", fields: [
       { k: "email", label: "E-mail du compte", type: "email", required: true, full: true }, { k: "nom", label: "Nom affiché", required: true },
-      { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Intervenant : ses journées, checklist, pointage, slides QR"], ["admin", "Équipe : accès complet"]], value: "intervenant" },
-      { k: "intervenant", label: "Fragment du nom dans le planning", help: "Ex. « Gouvier » ou « Otberdout » : l'intervenant voit toutes les journées dont le champ intervenant contient ce texte. Vide pour un compte équipe." },
+      { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Professeur : ses journées, checklist, pointage, slides QR"], ["admin", "Équipe : accès complet"]], value: "intervenant" },
+      { k: "intervenant", label: "Fragment du nom dans le planning", help: "Ex. « Gouvier » ou « Otberdout » : le professeur voit toutes les journées dont le champ professeur contient ce texte. Vide pour un compte équipe." },
     ], submit: "Créer" });
     if (!v) return; v.email = v.email.trim().toLowerCase();
     const { error } = await sb.from("profils").insert(v); if (error) return toast(error.message, true);
@@ -802,7 +802,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   A.editProfil = async (d) => {
     const p = D.profils.find((x) => x.email === d.id);
     const v = await openForm({ title: p.email, fields: [
-      { k: "nom", label: "Nom affiché", value: p.nom, required: true }, { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Intervenant"], ["admin", "Équipe"]], value: p.role },
+      { k: "nom", label: "Nom affiché", value: p.nom, required: true }, { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Professeur"], ["admin", "Équipe"]], value: p.role },
       { k: "intervenant", label: "Fragment du nom dans le planning", value: p.intervenant, full: true },
     ], danger: "Retirer le rôle" });
     if (v === "__danger__") { if (p.email === S.me.email) return toast("Vous ne pouvez pas retirer votre propre rôle.", true); if (await confirmDlg(`Retirer tout accès à ${p.email} ? Le compte Supabase reste à supprimer dans Authentication.`, "Retirer")) { await sb.from("profils").delete().eq("email", p.email); await reload("profils"); } return; }
@@ -887,7 +887,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   A.editS = async (d) => {
     const s = D.seances.find((x) => x.id === d.id);
     const v = await openForm({ title: `Séance ${s.id}`, fields: [
-      { k: "cours", label: "Intitulé du cours", value: s.cours, full: true }, { k: "intervenant", label: "Intervenant", value: s.intervenant },
+      { k: "cours", label: "Intitulé du cours", value: s.cours, full: true }, { k: "intervenant", label: "Professeur", value: s.intervenant },
       { k: "statut", label: "Statut", type: "select", options: STATUTS_S, value: s.statut }, { k: "duree", label: "Durée (h)", type: "number", value: s.duree, step: "0.25" },
       { k: "certificat", label: "Certificat", type: "select", options: Object.entries(D.cfg.certificats).map(([k, l]) => [k, `${k} · ${l}`]), value: s.certificat },
     ] });
@@ -895,9 +895,9 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   };
   A.editDay = async (d) => {
     const rows = D.seances.filter((s) => s.cohorte === d.coh && s.jour === +d.jour), s0 = rows[0];
-    const v = await openForm({ title: `Jour ${d.jour} · ${d.coh}`, intro: "La date, le certificat et l'intervenant s'appliquent à toutes les séances et demi-journées de ce jour.", fields: [
+    const v = await openForm({ title: `Jour ${d.jour} · ${d.coh}`, intro: "La date, le certificat et le professeur s'appliquent à toutes les séances et demi-journées de ce jour.", fields: [
       { k: "date", label: "Date", type: "date", value: s0.date || "" }, { k: "certificat", label: "Certificat", type: "select", options: Object.entries(D.cfg.certificats).map(([k, l]) => [k, `${k} · ${l}`]), value: s0.certificat },
-      { k: "intervenant", label: "Intervenant (laisser vide pour ne pas changer)", value: "" }, { k: "statut", label: "Statut des séances", type: "select", options: [["", "— inchangé —"], ...STATUTS_S], value: "" },
+      { k: "intervenant", label: "Professeur (laisser vide pour ne pas changer)", value: "" }, { k: "statut", label: "Statut des séances", type: "select", options: [["", "— inchangé —"], ...STATUTS_S], value: "" },
     ], danger: "Supprimer la journée" });
     if (v === "__danger__") {
       if (!(await confirmDlg(`Supprimer le jour ${d.jour} (${rows.length} séances, demi-journées et présences associées) ?`))) return;
@@ -917,7 +917,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     const coh = S.cohorte; const max = Math.max(0, ...D.seances.filter((s) => s.cohorte === coh).map((s) => s.jour));
     const v = await openForm({ title: `Nouvelle journée · ${coh}`, fields: [
       { k: "date", label: "Date", type: "date", value: "" }, { k: "certificat", label: "Certificat", type: "select", options: Object.entries(D.cfg.certificats).map(([k, l]) => [k, `${k} · ${l}`]), value: D.seances.filter((s) => s.cohorte === coh).at(-1)?.certificat || "C1" },
-      { k: "intervenant", label: "Intervenant", value: "" }, { k: "n", label: "Nombre de créneaux", type: "select", options: [["4", "4 (journée complète)"], ["2", "2 (samedi matin)"]], value: "4" },
+      { k: "intervenant", label: "Professeur", value: "" }, { k: "n", label: "Nombre de créneaux", type: "select", options: [["4", "4 (journée complète)"], ["2", "2 (samedi matin)"]], value: "4" },
       { k: "cours", label: "Intitulé (appliqué à tous les créneaux, modifiable ensuite)", value: "", full: true },
     ], submit: "Créer" });
     if (!v) return;
@@ -930,20 +930,20 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   A.editEm = async (d) => {
     const e = D.emargements.find((x) => x.id === d.id);
     const v = await openForm({ title: `Demi-journée ${e.id}`, fields: [
-      { k: "code", label: "Code de séance (4 chiffres)", value: e.code, attrs: 'pattern="[0-9]{4}" maxlength="4"', help: "Changer le code invalide la slide déjà envoyée à l'intervenant." },
-      { k: "intervenant", label: "Intervenant", value: e.intervenant }, { k: "ouvert", label: "Émargement ouvert (se ferme automatiquement après 4 h)", type: "checkbox", value: e.ouvert },
+      { k: "code", label: "Code de séance (4 chiffres)", value: e.code, attrs: 'pattern="[0-9]{4}" maxlength="4"', help: "Changer le code invalide la slide déjà envoyée au professeur." },
+      { k: "intervenant", label: "Professeur", value: e.intervenant }, { k: "ouvert", label: "Émargement ouvert (se ferme automatiquement après 4 h)", type: "checkbox", value: e.ouvert },
     ] });
     if (v) await write("emargements", "update", v, e.id);
   };
   A.addCohorte = async () => {
     const next = "C" + (Math.max(0, ...D.cohortes.map((c) => parseInt(c.id.replace(/\D/g, ""), 10) || 0)) + 1);
     const y = new Date().getFullYear();
-    const v = await openForm({ title: "Nouvelle cohorte", intro: "En choisissant une cohorte modèle, son planning (certificats, journées, créneaux, intitulés, intervenants) est répliqué sans dates et avec de nouveaux codes de séance. Les participants, présences et finances ne sont pas copiés.", fields: [
+    const v = await openForm({ title: "Nouvelle cohorte", intro: "En choisissant une cohorte modèle, son planning (certificats, journées, créneaux, intitulés, professeurs) est répliqué sans dates et avec de nouveaux codes de séance. Les participants, présences et finances ne sont pas copiés.", fields: [
       { k: "id", label: "Identifiant court", value: next, required: true, attrs: 'pattern="[A-Za-z0-9_-]{1,12}"', help: "Ex. C5. Sert de préfixe aux séances (C5-J01-S1)." },
       { k: "libelle", label: "Libellé", value: `Cohorte ${next.replace(/\D/g, "")} (${y}-${y + 2})`, required: true },
       { k: "debut", label: "Début", type: "date", value: "" }, { k: "fin", label: "Fin", type: "date", value: "" },
       { k: "modele", label: "Répliquer le planning de", type: "select", options: [["", "— aucune (cohorte vide) —"], ...D.cohortes.map((c) => [c.id, `${c.libelle} · ${D.seances.filter((s) => s.cohorte === c.id).length} séances`])], value: D.cohortes.at(-1)?.id || "", full: true },
-      { k: "intervenants", label: "Conserver les intervenants du modèle", type: "checkbox", value: true },
+      { k: "intervenants", label: "Conserver les professeurs du modèle", type: "checkbox", value: true },
     ], submit: "Créer la cohorte" });
     if (!v) return;
     const id = v.id.trim().toUpperCase();
@@ -1120,7 +1120,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
       const allowed = S.role === "admin" || (S.role === "intervenant" && SPACE === "prof") || (S.role === "etudiant" && SPACE === "etudiant");
       if (!allowed) { location.replace(PAGE[S.role]); return; }
       if (isEtudiant()) $(".topbar .scope").hidden = true;
-      const ROLE_LBL = { admin: "équipe", intervenant: "intervenant", etudiant: "participant" };
+      const ROLE_LBL = { admin: "équipe", intervenant: "professeur", etudiant: "participant" };
       const qui = `${prof.nom || session.user.email} · ${ROLE_LBL[S.role]}`;
       $("#who").textContent = qui;
       $("#app").hidden = false;

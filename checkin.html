@@ -15,7 +15,7 @@
     <p class="muted" id="seanceLbl">Séance <span class="mono" id="emId"></span></p>
 
     <div class="step on" id="s1">
-      <p>Saisissez le <strong>code à 4 chiffres</strong> affiché sur l'écran de l'intervenant.</p>
+      <p>Saisissez le <strong>code à 4 chiffres</strong> affiché sur l'écran du professeur.</p>
       <form id="codeForm">
         <input class="bigcode" id="code" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" placeholder="····" required>
         <div class="form-actions"><button class="btn primary" type="submit" id="codeBtn">Continuer</button></div>
@@ -28,7 +28,7 @@
       <input type="search" id="filtre" placeholder="Rechercher…" style="width:100%;padding:9px 10px;border:1px solid var(--bord);border-radius:8px;background:var(--surface)">
       <div class="names" id="names"></div>
       <p class="err" id="err2" hidden></p>
-      <p class="small muted" style="margin-top:12px">Votre nom n'apparaît pas ? Signalez-le à l'intervenant ou à l'équipe du programme : votre présence sera enregistrée manuellement.</p>
+      <p class="small muted" style="margin-top:12px">Votre nom n'apparaît pas ? Signalez-le au professeur ou à l'équipe du programme : votre présence sera enregistrée manuellement.</p>
     </div>
 
     <div class="step" id="s3">
@@ -62,7 +62,7 @@
   const msg = (e) => {
     if (!e) return "";
     if (/P0001|incorrect/i.test(e.code + e.message)) return "Code incorrect. Vérifiez le code affiché à l'écran.";
-    if (/P0002|ouvert/i.test(e.code + e.message)) return "L'émargement n'est pas ouvert : attendez que l'intervenant affiche le QR code.";
+    if (/P0002|ouvert/i.test(e.code + e.message)) return "L'émargement n'est pas ouvert : attendez que le professeur affiche le QR code.";
     if (/P0003/i.test(e.code + e.message)) return "Participant inconnu pour cette cohorte.";
     return "Erreur de connexion. Réessayez dans quelques secondes.";
   };
