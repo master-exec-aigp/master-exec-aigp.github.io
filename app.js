@@ -730,10 +730,10 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
         <div class="field full"><label for="cfg_cats">Catégories de dépenses (une par ligne)</label><textarea id="cfg_cats" style="min-height:120px">${esc(D.cfg.categories_depenses.join("\n"))}</textarea></div>
         <div class="field full"><label for="cfg_check">Checklist professeur (une ligne par élément : <span class="mono">avant | libellé</span>, <span class="mono">pendant | libellé</span> ou <span class="mono">apres | libellé</span>)</label><textarea id="cfg_check" style="min-height:190px">${esc(D.cfg.checklist.map((i) => `${i.phase} | ${i.libelle}`).join("\n"))}</textarea><span class="small muted">L'ordre dans chaque phase sert d'identifiant : insérer ou supprimer une ligne décale les coches déjà faites sur les lignes suivantes de cette phase. Reformuler une ligne les conserve.</span></div>
       </div><div class="form-actions"><button class="btn primary" data-act="saveCfg">Enregistrer les paramètres</button></div></div>
-      <div class="card"><h2>Comptes &amp; rôles</h2><div class="toolbar" style="margin:0 0 8px"><span class="small muted">Trois accès : <b>participants</b> sans compte (planning public et pointage par QR + code), <b>professeurs</b> (leurs journées, checklist, pointage et slides QR sur <span class="mono">prof.html</span>), <b>équipe</b> (tout, sur <span class="mono">admin.html</span>). Les comptes sont créés dans Supabase → Authentication → Users, puis déclarés ici.</span><span class="grow"></span><button class="btn primary sm" data-act="addProfil">+ Compte</button></div>` +
+      <div class="card"><h2>Comptes &amp; rôles</h2><div class="toolbar" style="margin:0 0 8px"><span class="small muted">Trois accès : <b>participants</b> sans compte (planning public et pointage par QR + code), <b>professeurs</b> (leurs journées, checklist, pointage et slides QR sur <span class="mono">prof.html</span>), <b>admin</b> (tout, sur <span class="mono">admin.html</span>). Les comptes sont créés dans Supabase → Authentication → Users, puis déclarés ici.</span><span class="grow"></span><button class="btn primary sm" data-act="addProfil">+ Compte</button></div>` +
       table([
         { h: "E-mail", f: (p) => `<strong>${esc(p.email)}</strong>${p.email === S.me.email ? ' <span class="pill info">vous</span>' : ""}` }, { h: "Nom", f: (p) => esc(p.nom) },
-        { h: "Rôle", f: (p) => `<span class="pill ${p.role === "admin" ? "ok" : "info"}">${p.role === "admin" ? "Équipe" : "Professeur"}</span>` },
+        { h: "Rôle", f: (p) => `<span class="pill ${p.role === "admin" ? "ok" : "info"}">${p.role === "admin" ? "Admin" : "Professeur"}</span>` },
         { h: "Planning", f: (p) => p.role === "admin" ? '<span class="muted">—</span>' : p.intervenant ? `« ${esc(p.intervenant)} » · ${D.seances.filter((s) => norm(s.intervenant).includes(norm(p.intervenant))).length} séance(s)` : '<span class="pill bad">fragment manquant</span>' },
         { h: "", cls: "actions", f: (p) => `<button class="btn sm" data-act="editProfil" data-id="${esc(p.email)}">Modifier</button>` },
       ], D.profils) + `</div>
@@ -792,8 +792,8 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   A.addProfil = async () => {
     const v = await openForm({ title: "Nouveau compte", intro: "Créez d'abord le compte (e-mail + mot de passe) dans Supabase → Authentication → Users, puis déclarez ici son rôle avec le même e-mail.", fields: [
       { k: "email", label: "E-mail du compte", type: "email", required: true, full: true }, { k: "nom", label: "Nom affiché", required: true },
-      { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Professeur : ses journées, checklist, pointage, slides QR"], ["admin", "Équipe : accès complet"]], value: "intervenant" },
-      { k: "intervenant", label: "Fragment du nom dans le planning", help: "Ex. « Gouvier » ou « Otberdout » : le professeur voit toutes les journées dont le champ professeur contient ce texte. Vide pour un compte équipe." },
+      { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Professeur : ses journées, checklist, pointage, slides QR"], ["admin", "Admin : accès complet"]], value: "intervenant" },
+      { k: "intervenant", label: "Fragment du nom dans le planning", help: "Ex. « Gouvier » ou « Otberdout » : le professeur voit toutes les journées dont le champ professeur contient ce texte. Vide pour un compte admin." },
     ], submit: "Créer" });
     if (!v) return; v.email = v.email.trim().toLowerCase();
     const { error } = await sb.from("profils").insert(v); if (error) return toast(error.message, true);
@@ -802,11 +802,11 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   A.editProfil = async (d) => {
     const p = D.profils.find((x) => x.email === d.id);
     const v = await openForm({ title: p.email, fields: [
-      { k: "nom", label: "Nom affiché", value: p.nom, required: true }, { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Professeur"], ["admin", "Équipe"]], value: p.role },
+      { k: "nom", label: "Nom affiché", value: p.nom, required: true }, { k: "role", label: "Rôle", type: "select", options: [["intervenant", "Professeur"], ["admin", "Admin"]], value: p.role },
       { k: "intervenant", label: "Fragment du nom dans le planning", value: p.intervenant, full: true },
     ], danger: "Retirer le rôle" });
     if (v === "__danger__") { if (p.email === S.me.email) return toast("Vous ne pouvez pas retirer votre propre rôle.", true); if (await confirmDlg(`Retirer tout accès à ${p.email} ? Le compte Supabase reste à supprimer dans Authentication.`, "Retirer")) { await sb.from("profils").delete().eq("email", p.email); await reload("profils"); } return; }
-    if (!v) return; if (p.email === S.me.email && v.role !== "admin") return toast("Vous ne pouvez pas retirer votre propre rôle équipe.", true);
+    if (!v) return; if (p.email === S.me.email && v.role !== "admin") return toast("Vous ne pouvez pas retirer votre propre rôle admin.", true);
     const { error } = await sb.from("profils").update(v).eq("email", p.email); if (error) return toast(error.message, true);
     await reload("profils"); toast("Compte mis à jour");
   };
@@ -1120,7 +1120,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
       const allowed = S.role === "admin" || (S.role === "intervenant" && SPACE === "prof") || (S.role === "etudiant" && SPACE === "etudiant");
       if (!allowed) { location.replace(PAGE[S.role]); return; }
       if (isEtudiant()) $(".topbar .scope").hidden = true;
-      const ROLE_LBL = { admin: "équipe", intervenant: "professeur", etudiant: "participant" };
+      const ROLE_LBL = { admin: "admin", intervenant: "professeur", etudiant: "participant" };
       const qui = `${prof.nom || session.user.email} · ${ROLE_LBL[S.role]}`;
       $("#who").textContent = qui;
       $("#app").hidden = false;
