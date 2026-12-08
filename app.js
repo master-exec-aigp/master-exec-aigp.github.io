@@ -508,7 +508,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
           </div></div></div>`;
   };
 
-  /* ---------- Espace étudiant ---------- */
+  /* ---------- Espace participant ---------- */
   const moi = () => D.participants.find((p) => norm(p.email) === norm(S.me?.email)) || D.participants[0];
   const etuJours = () => { const p = moi(); if (!p) return []; return journees().filter((j) => j.cohorte === p.cohorte); };
   const presenceDe = (emId) => { const p = moi(); return D.presences.find((x) => x.emargement === emId && x.participant === p?.id); };
@@ -744,7 +744,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
         { h: "", cls: "actions", f: (c) => `<button class="btn sm" data-act="editCohorte" data-id="${esc(c.id)}">Modifier</button>` },
       ], D.cohortes) + `</div>
       <div class="card"><h2>Pages publiques</h2><ul style="margin:0;padding-left:18px"><li>Accueil : <a href="${site}/" target="_blank" rel="noopener">${esc(site)}/</a></li>
-        <li>Planning public : désactivé pour l'instant (le planning reste visible dans l'espace étudiant après connexion).</li>
+        <li>Planning public : désactivé pour l'instant (le planning reste visible dans l'espace participants après connexion).</li>
         <li>Pointage : <span class="mono">${esc(D.cfg.checkin_url)}?e=&lt;id de demi-journée&gt;</span> (accès par QR code et code de séance uniquement)</li></ul></div>
       <div class="card"><h2>À coller dans une page Canvas · ${esc(coh)}</h2>
         <p class="small muted">Canvas supprime le JavaScript des pages mais accepte le HTML statique. Ce tableau des journées avec les liens d'émargement est à coller dans l'éditeur HTML d'une page Canvas (« &lt;/&gt; »), et à recoller quand le planning change.</p>
@@ -814,7 +814,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
   A.copyEl = (d) => copy($("#" + d.el).textContent, "HTML copié");
   A.print = () => window.print();
   A.copyNames = () => copy(D.participants.filter(inScope).filter((p) => p.statut === "Actif").map(pName).join("\n"), "Liste copiée");
-  A.addP = async () => { const v = await openForm({ title: "Nouveau participant", intro: "L'adresse e-mail saisie ici est celle avec laquelle le participant pourra créer son compte sur l'espace étudiants.", fields: participantFields() }); if (v) { v.email = (v.email || "").trim().toLowerCase(); await write("participants", "insert", v); } };
+  A.addP = async () => { const v = await openForm({ title: "Nouveau participant", intro: "L'adresse e-mail saisie ici est celle avec laquelle le participant pourra créer son compte sur l'espace participants.", fields: participantFields() }); if (v) { v.email = (v.email || "").trim().toLowerCase(); await write("participants", "insert", v); } };
   A.dossier = (d) => { S.ui.part = d.id; setView("dossier"); };
   A.addRFor = async (d) => { const p = pById(d.id); const v = await recetteForm("Nouvelle recette", { cohorte: p.cohorte, participant: p.id, payeur: p.financement === "Entreprise" && p.financeur ? p.financeur : `${p.prenom} ${p.nom}`, type: p.financement === "Entreprise" ? "Entreprise" : "Participant", montant_facture: Math.max(0, (p.frais || 0) - (p.remise || 0)) }); if (v) { v.participant ||= null; await write("recettes", "insert", v); } };
   A.openDoc = async (d) => {
@@ -1075,7 +1075,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     $$("#nav button").forEach((b) => { b.hidden = b.dataset.role === "admin" && !isAdmin(); b.classList.toggle("active", b.dataset.view === S.view); });
     $$("[data-role=admin]:not(button)").forEach((el) => (el.hidden = !isAdmin()));
     if (!isAdmin() && $(`#nav button[data-view="${S.view}"]`)?.dataset.role === "admin") S.view = "prof";
-    /* Un étudiant ne voit que ses vues (accueil, présences, dossier, planning sans émargement) ; un intervenant jamais les vues équipe. */
+    /* Un participant ne voit que ses vues (accueil, présences, dossier, planning sans émargement) ; un intervenant jamais les vues équipe. */
     if (isEtudiant() && !S.view.startsWith("etu_")) S.view = "etu_accueil";
     if (S.role === "intervenant" && !["prof", "planning", "pointage", "kit", "projeter"].includes(S.view)) S.view = "prof";
     try { $("#view").innerHTML = views[S.view](); } catch (e) { console.error(e); $("#view").innerHTML = `<div class="empty">Erreur d'affichage : ${esc(e.message)}</div>`; }
@@ -1106,7 +1106,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
       /* Rôle : lecture du profil ; sur une base vide, le premier compte connecté devient équipe. */
       let { data: prof } = await sb.from("profils").select("*").ilike("email", session.user.email).maybeSingle();
       if (!prof) {
-        /* Étudiant : une fiche participant porte cette adresse (RLS ne renvoie que la sienne). */
+        /* Participant : une fiche participant porte cette adresse (RLS ne renvoie que la sienne). */
         const { data: fiche } = await sb.from("participants").select("id,nom,prenom,email,cohorte").ilike("email", session.user.email).maybeSingle();
         if (fiche) prof = { email: session.user.email, nom: `${fiche.prenom} ${fiche.nom}`.trim(), role: "etudiant", intervenant: "" };
       }
@@ -1139,7 +1139,7 @@ L'équipe du Master Exécutif AIGP — UM6P | AIM | UNESCO`;
     const { error } = await sb.auth.signInWithPassword({ email: $("#email").value.trim(), password: $("#password").value });
     if (error) { $("#loginErr").textContent = /Invalid/i.test(error.message) ? "E-mail ou mot de passe incorrect." : error.message; $("#loginErr").hidden = false; }
   });
-  /* Création de compte (espace étudiant / intervenant) : acceptée seulement pour une adresse connue, contrôle fait en base. */
+  /* Création de compte (espace participants / intervenants) : acceptée seulement pour une adresse connue, contrôle fait en base. */
   const su = $("#signupForm");
   if (su) {
     $("#showSignup")?.addEventListener("click", (e) => { e.preventDefault(); su.hidden = false; $("#loginForm").hidden = true; });
